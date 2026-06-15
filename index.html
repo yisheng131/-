@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>股權交易交割時程 · 甘特圖</title>
+<style>
+  :root[data-theme="dark"] {
+    --bg: #11131a;
+    --surface: #1a1f2e;
+    --surface-2: #232938;
+    --border: #2d3748;
+    --fg: #e8eaed;
+    --muted: #8b96a8;
+    --accent: #6366f1;
+    --track-bg: #1e2433;
+    --shadow: 0 1px 3px rgba(0,0,0,.4);
+  }
+  :root[data-theme="light"] {
+    --bg: #f6f5f2;
+    --surface: #ffffff;
+    --surface-2: #f0eee9;
+    --border: #ddd9d2;
+    --fg: #1f1d1a;
+    --muted: #767066;
+    --accent: #6366f1;
+    --track-bg: #efeee9;
+    --shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Noto Sans TC','Microsoft JhengHei','Segoe UI',sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    padding: 28px 20px 60px;
+    transition: background .25s, color .25s;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+  h1 {
+    font-family: 'Noto Serif TC', Georgia, serif;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    margin: 0;
+  }
+  .subtitle { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+  .theme-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 6px;
+    box-shadow: var(--shadow);
+  }
+  .theme-toggle button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background .15s, color .15s;
+  }
+  .theme-toggle button.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* ---------- Project bar ---------- */
+  .project-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .project-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .project-tab {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 6px 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--muted);
+    box-shadow: var(--shadow);
+    transition: border-color .15s, color .15s;
+  }
+  .project-tab.active {
+    border-color: var(--accent);
+    color: var(--fg);
+  }
+  .project-tab .proj-name {
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .project-tab .proj-name-input {
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    width: 120px;
+    outline: none;
+    border-bottom: 1px dashed var(--accent);
+  }
+  .project-tab .proj-edit {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 12px;
+    line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .15s, color .15s;
+  }
+  .project-tab .proj-edit:hover { background: var(--accent); color: #fff; }
+
+  .project-tab .proj-del {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 12px;
+    line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .15s, color .15s;
+  }
+  .project-tab .proj-del:hover { background: #ef444422; color: #ef4444; }
+
+  .proj-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    transition: border-color .15s, color .15s;
+  }
+  .proj-btn:hover { border-color: var(--accent); color: var(--fg); }
+
+  .project-actions { display: flex; gap: 8px; }
+
+  .project-summary {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-bottom: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .project-summary b { color: var(--fg); font-weight: 700; }
+
+  /* ---------- days column ---------- */
+  .days-badge {
+    display: inline-block;
+    min-width: 44px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--fg);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 4px;
+  }
+
+  /* ---------- Gantt chart ---------- */
+  .gantt-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 24px 28px;
+    margin-top: 22px;
+    box-shadow: var(--shadow);
+    overflow-x: auto;
+  }
+  .gantt-grid {
+    min-width: 760px;
+    display: grid;
+    grid-template-columns: 170px 1fr;
+    position: relative;
+  }
+  .gantt-guides {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 25;
+    opacity: 0;
+    transition: opacity .1s;
+  }
+  .gantt-guides.visible { opacity: 1; }
+  .guide-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-left: 1px dashed var(--accent);
+  }
+  .guide-label {
+    position: absolute;
+    top: -4px;
+    transform: translateY(-100%);
+    background: var(--accent);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .guide-line.guide-start .guide-label { left: 0; transform: translate(0, -100%); }
+  .guide-line.guide-end .guide-label { left: 0; transform: translate(-100%, -100%); }
+  .gantt-corner { }
+  .gantt-months {
+    display: grid;
+    position: relative;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    margin-bottom: 6px;
+  }
+  .gantt-month {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    border-left: 1px solid var(--border);
+    padding-left: 2px;
+  }
+  .gantt-month:first-child { border-left: none; }
+  .gantt-row-label {
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    padding: 7px 10px 7px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .gantt-row-label:last-child { border-bottom: none; }
+  .gantt-track-col {
+    position: relative;
+    border-bottom: 1px solid var(--border);
+  }
+  .gantt-track-col:last-child { border-bottom: none; }
+  .gantt-track {
+    position: relative;
+    height: 38px;
+    background: var(--track-bg);
+    border-radius: 6px;
+    margin: 4px 0;
+  }
+  .gantt-gridlines {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    pointer-events: none;
+  }
+  .gantt-gridlines div { border-left: 1px solid var(--border); opacity: .5; }
+  .gantt-gridlines div:first-child { border-left: none; }
+
+  .gantt-bar {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: default;
+    min-width: 6px;
+  }
+  .gantt-bar.milestone {
+    width: 16px !important;
+    min-width: 16px;
+    border-radius: 50%;
+    justify-content: center;
+    padding: 0;
+    transform: translateX(-8px);
+  }
+  .gantt-bar.milestone .label-text { display: none; }
+  .gantt-unit-label {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .gantt-bar .tip {
+    visibility: hidden;
+    position: absolute;
+    bottom: 130%;
+    left: 0;
+    background: var(--fg);
+    color: var(--bg);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 6px 10px;
+    border-radius: 6px;
+    white-space: normal;
+    width: 220px;
+    z-index: 30;
+    line-height: 1.5;
+    box-shadow: var(--shadow);
+  }
+  .gantt-bar:hover .tip { visibility: visible; }
+
+  /* ---------- Editor table ---------- */
+  .editor-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 24px;
+    margin-top: 22px;
+    box-shadow: var(--shadow);
+  }
+  .editor-card h2 {
+    font-size: 15px;
+    margin: 0 0 14px;
+    font-weight: 700;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 6px; text-align: left; vertical-align: middle; }
+  thead th {
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr { border-bottom: 1px solid var(--border); }
+  tbody tr:last-child { border-bottom: none; }
+  input[type="text"], input[type="date"], textarea {
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+    color: var(--fg);
+    font-size: 12.5px;
+    font-family: inherit;
+  }
+  textarea { resize: vertical; min-height: 34px; }
+  input[type="color"] {
+    width: 38px; height: 30px; border: 1px solid var(--border);
+    border-radius: 6px; background: var(--surface-2); cursor: pointer; padding: 2px;
+  }
+  .col-order { width: 6%; white-space: nowrap; }
+  .col-name { width: 13%; }
+  .col-date { width: 9%; }
+  .col-days { width: 5%; text-align: center; }
+  .col-unit { width: 9%; }
+  .col-color { width: 4%; }
+  .col-note { width: 23%; }
+  .col-del { width: 4%; text-align: center; }
+
+  .order-btns { display: flex; gap: 3px; align-items: center; }
+  .drag-handle {
+    cursor: grab;
+    color: var(--muted);
+    font-size: 14px;
+    padding: 0 2px;
+    user-select: none;
+    line-height: 1;
+  }
+  .drag-handle:active { cursor: grabbing; }
+  .move-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    width: 26px; height: 26px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    line-height: 1;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .move-btn:hover:not(:disabled) { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .move-btn:disabled { opacity: .3; cursor: default; }
+
+  /* drag states */
+  tbody tr.dragging { opacity: .4; }
+  tbody tr.drag-over { box-shadow: inset 0 2px 0 var(--accent); }
+  .gantt-row-label, .gantt-track-col { transition: opacity .15s, box-shadow .15s; }
+  .gantt-row-label.dragging, .gantt-track-col.dragging { opacity: .4; }
+  .gantt-row-label.drag-over, .gantt-track-col.drag-over { box-shadow: inset 0 2px 0 var(--accent); }
+  .gantt-row-label { cursor: grab; }
+  .gantt-row-label:active { cursor: grabbing; }
+
+  .del-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    width: 30px; height: 30px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .del-btn:hover { background: #ef444422; color: #ef4444; border-color: #ef444466; }
+
+  .add-row-btn {
+    margin-top: 14px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity .15s;
+  }
+  .add-row-btn:hover { opacity: .88; }
+
+  .hint {
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+  .empty-state {
+    text-align: center;
+    color: var(--muted);
+    padding: 24px 0;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>皮革廠股權交易 · 交割時程甘特圖</h1>
+      <div class="subtitle">可建立多個專案分別管理時程；於下方表格新增 / 刪除事件，調整起訖日期、顏色與說明，天數會自動計算，圖表即時更新。</div>
+    </div>
+    <div class="theme-toggle">
+      <button id="btn-dark" type="button">🌙 深色</button>
+      <button id="btn-light" type="button">☀️ 淺色</button>
+    </div>
+  </header>
+
+  <div class="project-bar">
+    <div class="project-tabs" id="project-tabs"></div>
+    <div class="project-actions">
+      <button class="proj-btn" id="add-project" type="button" title="新增專案">＋ 新專案</button>
+      <button class="proj-btn" id="export-projects" type="button" title="匯出所有專案為 JSON 檔">⬇ 匯出</button>
+      <button class="proj-btn" id="import-projects-btn" type="button" title="從 JSON 檔匯入專案">⬆ 匯入</button>
+      <input type="file" id="import-projects-file" accept="application/json" style="display:none;">
+    </div>
+  </div>
+
+  <div class="gantt-card">
+    <div id="project-summary" class="project-summary"></div>
+    <div id="gantt-grid" class="gantt-grid"></div>
+    <div id="empty-state" class="empty-state" style="display:none;">尚無事件，請於下方新增。</div>
+  </div>
+
+  <div class="editor-card">
+    <h2>事件清單編輯</h2>
+    <table>
+      <thead>
+        <tr>
+          <th class="col-order"></th>
+          <th class="col-name">事件名稱</th>
+          <th class="col-date">開始日期</th>
+          <th class="col-date">結束日期</th>
+          <th class="col-days">天數</th>
+          <th class="col-unit">負責單位</th>
+          <th class="col-color">顏色</th>
+          <th class="col-note">說明</th>
+          <th class="col-del"></th>
+        </tr>
+      </thead>
+      <tbody id="event-tbody"></tbody>
+    </table>
+    <button class="add-row-btn" id="add-row">＋ 新增事件</button>
+    <div class="hint">
+      提示：「天數」欄會依開始/結束日期自動計算（含起訖當天）。若開始日期與結束日期相同，會在甘特圖顯示為里程碑（圓點）。<br>
+      多個交易案可用上方「＋ 新專案」分別建立，點選分頁即可切換對應的甘特圖與事件清單；雙擊專案名稱可重新命名。<br>
+      所有變更僅保留在目前頁面，重新整理頁面會回復為初始資料；建議使用「⬇ 匯出」將所有專案存成 JSON 檔，下次用「⬆ 匯入」即可還原。
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ---------- Initial data (multi-project) ----------
+  let projects = [
+    {
+      id: 1,
+      name: "皮革廠股權交易",
+      events: [
+        { id: 1, name: "合約簽訂", start: "2026-08-15", end: "2026-08-15", color: "#6366f1", unit: "買方／賣方", note: "股權買賣協議簽約，同步啟動價金信託與股票印製。" },
+        { id: 2, name: "價金信託", start: "2026-08-20", end: "2027-05-31", color: "#f59e0b", unit: "信託機構", note: "買方將全數價金匯入信託專戶，保管至取得驗證函。" },
+        { id: 3, name: "業務收尾", start: "2026-08-15", end: "2026-09-30", color: "#22c55e", unit: "賣方", note: "公司持續從事既有業務，收入費用由賣方自負。" },
+        { id: 4, name: "全面停工", start: "2026-10-01", end: "2027-05-31", color: "#6b7280", unit: "目標公司", note: "10/1起全面停工，僅進行土污改善作業。" },
+        { id: 5, name: "紙本股票印製", start: "2026-08-15", end: "2026-10-15", color: "#0ea5e9", unit: "賣方", note: "約需2個月，完成後交付信託保管。" },
+        { id: 6, name: "股票信託", start: "2026-10-15", end: "2027-05-31", color: "#8b5cf6", unit: "信託機構", note: "股票交付信託保管，保管至取得驗證函。" },
+        { id: 7, name: "土污整治施工", start: "2026-08-15", end: "2026-12-31", color: "#ef4444", unit: "賣方／環境工程公司", note: "8月啟動，10月起全力進行，費用由賣方負擔。" },
+        { id: 8, name: "完成改善報告", start: "2027-01-01", end: "2027-01-15", color: "#eab308", unit: "環境工程公司", note: "送件環保局審查。" },
+        { id: 9, name: "環保局審查", start: "2027-01-15", end: "2027-05-31", color: "#ca8a04", unit: "環保局", note: "審查期間，雙重信託持續保管。" },
+        { id: 10, name: "取得驗證函 / 交割", start: "2027-05-31", end: "2027-05-31", color: "#16a34a", unit: "環保局／雙方", note: "交割唯一先決條件成就，雙重信託同步解除，完成交割。" },
+      ]
+    }
+  ];
+  let nextProjectId = 2;
+  let currentProjectIdx = 0;
+  let nextId = 11;
+  let events = projects[currentProjectIdx].events;
+
+  // ---------- Theme ----------
+  function setTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    document.getElementById('btn-dark').classList.toggle('active', theme === 'dark');
+    document.getElementById('btn-light').classList.toggle('active', theme === 'light');
+  }
+  document.getElementById('btn-dark').addEventListener('click', () => setTheme('dark'));
+  document.getElementById('btn-light').addEventListener('click', () => setTheme('light'));
+  setTheme('dark');
+
+  // ---------- Helpers ----------
+  function parseDate(s) {
+    const [y,m,d] = s.split('-').map(Number);
+    return new Date(y, m-1, d);
+  }
+  function addMonths(date, n) {
+    return new Date(date.getFullYear(), date.getMonth()+n, date.getDate());
+  }
+  function startOfMonth(d) { return new Date(d.getFullYear(), d.getMonth(), 1); }
+  function endOfMonth(d) { return new Date(d.getFullYear(), d.getMonth()+1, 0); }
+  function fmtMonth(d) {
+    const y = d.getFullYear();
+    const m = (d.getMonth()+1).toString().padStart(2,'0');
+    return y + '/' + m;
+  }
+  function fmtDate(d) {
+    const y = d.getFullYear();
+    const m = (d.getMonth()+1).toString().padStart(2,'0');
+    const day = d.getDate().toString().padStart(2,'0');
+    return `${y}/${m}/${day}`;
+  }
+  // Inclusive day count between start and end (e.g. same day = 1 day)
+  function computeDays(e) {
+    if (!e.start || !e.end) return null;
+    const s = parseDate(e.start), en = parseDate(e.end);
+    if (isNaN(s) || isNaN(en)) return null;
+    const diff = Math.round((en - s) / 86400000) + 1;
+    return diff > 0 ? diff : null;
+  }
+
+  // ---------- Project management ----------
+  function switchProject(idx) {
+    currentProjectIdx = idx;
+    events = projects[currentProjectIdx].events;
+    renderProjects();
+    renderTable();
+    renderGantt();
+  }
+
+  function addProject() {
+    const newProject = {
+      id: nextProjectId++,
+      name: `新專案 ${projects.length + 1}`,
+      events: []
+    };
+    projects.push(newProject);
+    switchProject(projects.length - 1);
+  }
+
+  function renameProject(idx, name) {
+    projects[idx].name = name && name.trim() ? name.trim() : `未命名專案`;
+    renderProjects();
+  }
+
+  function deleteProject(idx) {
+    if (projects.length <= 1) {
+      alert('至少需保留一個專案。');
+      return;
+    }
+    if (!confirm(`確定要刪除專案「${projects[idx].name}」嗎？此操作無法復原。`)) return;
+    projects.splice(idx, 1);
+    if (currentProjectIdx >= projects.length) currentProjectIdx = projects.length - 1;
+    if (currentProjectIdx === idx && idx > 0) currentProjectIdx = idx - 1;
+    else if (idx < currentProjectIdx) currentProjectIdx -= 1;
+    switchProject(currentProjectIdx);
+  }
+
+  function startRenameProject(idx, nameSpan) {
+    const inputEl = document.createElement('input');
+    inputEl.type = 'text';
+    inputEl.className = 'proj-name-input';
+    inputEl.value = projects[idx].name;
+    nameSpan.replaceWith(inputEl);
+    inputEl.focus();
+    inputEl.select();
+    const commit = () => { renameProject(idx, inputEl.value); };
+    inputEl.addEventListener('blur', commit);
+    inputEl.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { commit(); }
+      if (e.key === 'Escape') { renderProjects(); }
+    });
+  }
+
+  function renderProjects() {
+    const wrap = document.getElementById('project-tabs');
+    wrap.innerHTML = '';
+    projects.forEach((p, idx) => {
+      const tab = document.createElement('div');
+      tab.className = 'project-tab' + (idx === currentProjectIdx ? ' active' : '');
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'proj-name';
+      nameSpan.textContent = p.name;
+      nameSpan.title = '點選切換專案，雙擊或按 ✎ 可重新命名';
+      nameSpan.addEventListener('click', () => {
+        if (idx !== currentProjectIdx) switchProject(idx);
+      });
+      nameSpan.addEventListener('dblclick', ev => {
+        ev.stopPropagation();
+        startRenameProject(idx, nameSpan);
+      });
+      tab.appendChild(nameSpan);
+
+      const editBtn = document.createElement('button');
+      editBtn.className = 'proj-edit';
+      editBtn.type = 'button';
+      editBtn.textContent = '✎';
+      editBtn.title = '重新命名專案';
+      editBtn.addEventListener('click', ev => {
+        ev.stopPropagation();
+        startRenameProject(idx, nameSpan);
+      });
+      tab.appendChild(editBtn);
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'proj-del';
+      delBtn.type = 'button';
+      delBtn.textContent = '✕';
+      delBtn.title = '刪除專案';
+      delBtn.addEventListener('click', ev => {
+        ev.stopPropagation();
+        deleteProject(idx);
+      });
+      tab.appendChild(delBtn);
+
+      tab.addEventListener('click', () => switchProject(idx));
+      wrap.appendChild(tab);
+    });
+  }
+
+  function exportProjects() {
+    const data = JSON.stringify({ projects, exportedAt: new Date().toISOString() }, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `股權交易甘特圖_專案_${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function importProjectsFromFile(file) {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        const incoming = Array.isArray(parsed) ? parsed : parsed.projects;
+        if (!Array.isArray(incoming) || incoming.length === 0) throw new Error('格式錯誤');
+        projects = incoming.map(p => ({
+          id: p.id ?? (nextProjectId++),
+          name: p.name || '未命名專案',
+          events: Array.isArray(p.events) ? p.events.map(e => ({
+            id: e.id ?? (nextId++),
+            name: e.name || '',
+            start: e.start || '',
+            end: e.end || '',
+            color: e.color || '#6366f1',
+            unit: e.unit || '',
+            note: e.note || ''
+          })) : []
+        }));
+        // ensure id counters stay ahead
+        projects.forEach(p => {
+          if (p.id >= nextProjectId) nextProjectId = p.id + 1;
+          p.events.forEach(e => { if (e.id >= nextId) nextId = e.id + 1; });
+        });
+        switchProject(0);
+      } catch (err) {
+        alert('匯入失敗，請確認 JSON 檔案格式正確。');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  document.getElementById('add-project').addEventListener('click', addProject);
+  document.getElementById('export-projects').addEventListener('click', exportProjects);
+  document.getElementById('import-projects-btn').addEventListener('click', () => {
+    document.getElementById('import-projects-file').click();
+  });
+  document.getElementById('import-projects-file').addEventListener('change', ev => {
+    const file = ev.target.files[0];
+    if (file) importProjectsFromFile(file);
+    ev.target.value = '';
+  });
+
+
+  // ---------- Drag & drop reordering ----------
+  let dragSrcIdx = null;
+
+  function moveItem(from, to) {
+    if (from === to || from == null || to == null) return;
+    const item = events.splice(from, 1)[0];
+    events.splice(to, 0, item);
+    renderTable();
+    renderGantt();
+  }
+
+  // Attach native HTML5 drag-and-drop handlers to an element representing row `idx`.
+  // groupSelector lets us highlight/clear the *paired* element too (e.g. gantt label + track).
+  function attachDrag(el, idx, groupSelector) {
+    el.draggable = true;
+    el.dataset.idx = idx;
+
+    el.addEventListener('dragstart', ev => {
+      dragSrcIdx = idx;
+      ev.dataTransfer.effectAllowed = 'move';
+      ev.dataTransfer.setData('text/plain', String(idx));
+      el.classList.add('dragging');
+      if (groupSelector) {
+        document.querySelectorAll(groupSelector + `[data-idx="${idx}"]`).forEach(g => g.classList.add('dragging'));
+      }
+    });
+
+    el.addEventListener('dragend', () => {
+      document.querySelectorAll('.dragging, .drag-over').forEach(g => g.classList.remove('dragging','drag-over'));
+      dragSrcIdx = null;
+    });
+
+    el.addEventListener('dragover', ev => {
+      ev.preventDefault();
+      ev.dataTransfer.dropEffect = 'move';
+      el.classList.add('drag-over');
+      if (groupSelector) {
+        document.querySelectorAll(groupSelector + `[data-idx="${idx}"]`).forEach(g => g.classList.add('drag-over'));
+      }
+    });
+
+    el.addEventListener('dragleave', () => {
+      el.classList.remove('drag-over');
+      if (groupSelector) {
+        document.querySelectorAll(groupSelector + `[data-idx="${idx}"]`).forEach(g => g.classList.remove('drag-over'));
+      }
+    });
+
+    el.addEventListener('drop', ev => {
+      ev.preventDefault();
+      const from = dragSrcIdx;
+      moveItem(from, idx);
+    });
+  }
+
+
+  function renderGantt() {
+    const gridEl = document.getElementById('gantt-grid');
+    const emptyEl = document.getElementById('empty-state');
+    const summaryEl = document.getElementById('project-summary');
+    gridEl.innerHTML = '';
+
+    if (events.length === 0) {
+      emptyEl.style.display = 'block';
+      emptyEl.textContent = '此專案尚無事件，請於下方新增。';
+      summaryEl.innerHTML = '';
+      return;
+    }
+    emptyEl.style.display = 'none';
+
+    // valid events (need start & end)
+    const valid = events.filter(e => e.start && e.end);
+    if (valid.length === 0) {
+      emptyEl.style.display = 'block';
+      emptyEl.textContent = '請為事件填入開始與結束日期。';
+      summaryEl.innerHTML = '';
+      return;
+    }
+
+    let minD = parseDate(valid[0].start);
+    let maxD = parseDate(valid[0].end);
+    valid.forEach(e => {
+      const s = parseDate(e.start), en = parseDate(e.end);
+      if (s < minD) minD = s;
+      if (en > maxD) maxD = en;
+      if (s > maxD) maxD = s;
+    });
+    minD = startOfMonth(minD);
+    maxD = endOfMonth(maxD);
+
+    // month list
+    const months = [];
+    let cur = new Date(minD);
+    while (cur <= maxD) {
+      months.push(new Date(cur));
+      cur = addMonths(cur, 1);
+    }
+    const totalDays = (maxD - minD) / 86400000 + 1;
+
+    summaryEl.innerHTML =
+      `<span>專案：<b>${escapeHtml(projects[currentProjectIdx].name)}</b></span>` +
+      `<span>區間：<b>${fmtDate(minD)} ～ ${fmtDate(maxD)}</b></span>` +
+      `<span>總天數：<b>${totalDays}</b> 天</span>` +
+      `<span>事件數：<b>${events.length}</b></span>`;
+
+
+    // corner cell
+    const corner = document.createElement('div');
+    corner.className = 'gantt-corner';
+    gridEl.appendChild(corner);
+
+    // months header
+    const monthsWrap = document.createElement('div');
+    monthsWrap.className = 'gantt-months';
+    monthsWrap.style.gridTemplateColumns = `repeat(${months.length}, 1fr)`;
+    months.forEach(m => {
+      const el = document.createElement('div');
+      el.className = 'gantt-month';
+      el.textContent = fmtMonth(m);
+      monthsWrap.appendChild(el);
+    });
+    gridEl.appendChild(monthsWrap);
+
+    // ---- hover guide lines overlay ----
+    const guides = document.createElement('div');
+    guides.className = 'gantt-guides';
+
+    const lineStart = document.createElement('div');
+    lineStart.className = 'guide-line guide-start';
+    const labelStart = document.createElement('div');
+    labelStart.className = 'guide-label';
+    lineStart.appendChild(labelStart);
+
+    const lineEnd = document.createElement('div');
+    lineEnd.className = 'guide-line guide-end';
+    const labelEnd = document.createElement('div');
+    labelEnd.className = 'guide-label';
+    lineEnd.appendChild(labelEnd);
+
+    guides.appendChild(lineStart);
+    guides.appendChild(lineEnd);
+    gridEl.appendChild(guides);
+
+    const labelColWidth = '170px';
+    function pctToCss(pct) {
+      return `calc(${labelColWidth} + (100% - ${labelColWidth}) * ${(pct/100).toFixed(5)})`;
+    }
+    function showGuides(leftPct, rightPct, startStr, endStr) {
+      lineStart.style.left = pctToCss(leftPct);
+      lineEnd.style.left = pctToCss(rightPct);
+      labelStart.textContent = startStr;
+      labelEnd.textContent = endStr;
+      // avoid the two labels overlapping when bar is very narrow / a milestone
+      lineEnd.style.visibility = (rightPct - leftPct < 0.5) ? 'hidden' : 'visible';
+      guides.classList.add('visible');
+    }
+    function hideGuides() {
+      guides.classList.remove('visible');
+    }
+
+
+    // rows
+    events.forEach((e, idx) => {
+      const label = document.createElement('div');
+      label.className = 'gantt-row-label';
+      label.style.borderLeft = `4px solid ${e.color || '#888'}`;
+      label.style.paddingLeft = '8px';
+
+      const handle = document.createElement('span');
+      handle.className = 'drag-handle';
+      handle.textContent = '⠿';
+      handle.style.marginRight = '6px';
+      label.appendChild(handle);
+
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = e.name || '(未命名事件)';
+      label.appendChild(nameSpan);
+
+      attachDrag(label, idx, '.gantt-row-label, .gantt-track-col');
+      gridEl.appendChild(label);
+
+      const trackCol = document.createElement('div');
+      trackCol.className = 'gantt-track-col';
+      attachDrag(trackCol, idx, '.gantt-row-label, .gantt-track-col');
+
+      const track = document.createElement('div');
+      track.className = 'gantt-track';
+
+      // gridlines
+      const gridlines = document.createElement('div');
+      gridlines.className = 'gantt-gridlines';
+      gridlines.style.gridTemplateColumns = `repeat(${months.length}, 1fr)`;
+      months.forEach(() => gridlines.appendChild(document.createElement('div')));
+      track.appendChild(gridlines);
+
+      if (e.start && e.end) {
+        const s = parseDate(e.start), en = parseDate(e.end);
+        const left = ((s - minD) / 86400000) / totalDays * 100;
+        const widthDays = Math.max((en - s) / 86400000 + 1, 1);
+        const width = widthDays / totalDays * 100;
+        const isMilestone = e.start === e.end;
+
+        const bar = document.createElement('div');
+        bar.className = 'gantt-bar' + (isMilestone ? ' milestone' : '');
+        bar.style.left = left + '%';
+        bar.style.width = (isMilestone ? 0 : width) + '%';
+        bar.style.background = e.color || '#6366f1';
+
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'label-text';
+        labelSpan.textContent = e.name || '';
+        bar.appendChild(labelSpan);
+
+        const tip = document.createElement('div');
+        tip.className = 'tip';
+        const dayCount = computeDays(e);
+        const unitLine = e.unit ? `<br>負責單位：${escapeHtml(e.unit)}` : '';
+        tip.innerHTML = `<strong>${escapeHtml(e.name||'')}</strong><br>${escapeHtml(e.start)} ~ ${escapeHtml(e.end)}（${dayCount} 天）${unitLine}<br>${escapeHtml(e.note||'')}`;
+        bar.appendChild(tip);
+
+        const startLabel = fmtDate(s);
+        const endLabel = fmtDate(en);
+        bar.addEventListener('mouseenter', () => showGuides(left, left + width, startLabel, endLabel));
+        bar.addEventListener('mouseleave', hideGuides);
+
+        track.appendChild(bar);
+
+        if (e.unit) {
+          const unitLabel = document.createElement('span');
+          unitLabel.className = 'gantt-unit-label';
+          unitLabel.textContent = e.unit;
+          const rightEdge = isMilestone ? left : (left + width);
+          unitLabel.style.left = `calc(${rightEdge}% + 10px)`;
+          track.appendChild(unitLabel);
+        }
+      }
+
+      trackCol.appendChild(track);
+      gridEl.appendChild(trackCol);
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // ---------- Render editor table ----------
+  function renderTable() {
+    const tbody = document.getElementById('event-tbody');
+    tbody.innerHTML = '';
+    events.forEach((e, idx) => {
+      const tr = document.createElement('tr');
+      attachDrag(tr, idx, null);
+
+      const orderTd = document.createElement('td');
+      orderTd.className = 'col-order';
+      const orderWrap = document.createElement('div');
+      orderWrap.className = 'order-btns';
+
+      const handle = document.createElement('span');
+      handle.className = 'drag-handle';
+      handle.textContent = '⠿';
+      orderWrap.appendChild(handle);
+
+      const upBtn = document.createElement('button');
+      upBtn.className = 'move-btn';
+      upBtn.textContent = '▲';
+      upBtn.title = '上移';
+      upBtn.disabled = idx === 0;
+      upBtn.addEventListener('click', () => {
+        [events[idx-1], events[idx]] = [events[idx], events[idx-1]];
+        renderTable();
+        renderGantt();
+      });
+
+      const downBtn = document.createElement('button');
+      downBtn.className = 'move-btn';
+      downBtn.textContent = '▼';
+      downBtn.title = '下移';
+      downBtn.disabled = idx === events.length - 1;
+      downBtn.addEventListener('click', () => {
+        [events[idx+1], events[idx]] = [events[idx], events[idx+1]];
+        renderTable();
+        renderGantt();
+      });
+
+      orderWrap.appendChild(upBtn);
+      orderWrap.appendChild(downBtn);
+      orderTd.appendChild(orderWrap);
+      tr.appendChild(orderTd);
+
+      tr.appendChild(makeCell(input('text', e.name, v => { e.name = v; renderGantt(); })));
+
+      const daysTd = document.createElement('td');
+      daysTd.className = 'col-days';
+      const daysBadge = document.createElement('span');
+      daysBadge.className = 'days-badge';
+      const updateDays = () => {
+        const d = computeDays(e);
+        daysBadge.textContent = d != null ? `${d} 天` : '—';
+      };
+      updateDays();
+      daysTd.appendChild(daysBadge);
+
+      const startTd = makeCell(input('date', e.start, v => { e.start = v; updateDays(); renderGantt(); }));
+      const endTd = makeCell(input('date', e.end, v => { e.end = v; updateDays(); renderGantt(); }));
+      tr.appendChild(startTd);
+      tr.appendChild(endTd);
+      tr.appendChild(daysTd);
+
+      tr.appendChild(makeCell(input('text', e.unit, v => { e.unit = v; renderGantt(); })));
+
+      tr.appendChild(makeCell(input('color', e.color, v => { e.color = v; renderGantt(); })));
+
+      const noteTd = document.createElement('td');
+      const ta = document.createElement('textarea');
+      ta.value = e.note || '';
+      ta.addEventListener('input', ev => { e.note = ev.target.value; renderGantt(); });
+      noteTd.appendChild(ta);
+      tr.appendChild(noteTd);
+
+      const delTd = document.createElement('td');
+      delTd.className = 'col-del';
+      const delBtn = document.createElement('button');
+      delBtn.className = 'del-btn';
+      delBtn.textContent = '✕';
+      delBtn.title = '刪除此事件';
+      delBtn.addEventListener('click', () => {
+        events.splice(idx, 1);
+        renderTable();
+        renderGantt();
+      });
+      delTd.appendChild(delBtn);
+      tr.appendChild(delTd);
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  function makeCell(inputEl) {
+    const td = document.createElement('td');
+    td.appendChild(inputEl);
+    return td;
+  }
+  function input(type, value, onChange) {
+    const el = document.createElement('input');
+    el.type = type;
+    el.value = value || (type === 'color' ? '#6366f1' : '');
+    el.addEventListener('input', ev => onChange(ev.target.value));
+    return el;
+  }
+
+  document.getElementById('add-row').addEventListener('click', () => {
+    events.push({ id: nextId++, name: '新事件', start: '', end: '', color: '#6366f1', unit: '', note: '' });
+    renderTable();
+    renderGantt();
+  });
+
+  // ---------- Init ----------
+  renderProjects();
+  renderTable();
+  renderGantt();
+</script>
+
+</body>
+</html>
